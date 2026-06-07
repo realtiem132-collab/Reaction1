@@ -1,34 +1,28 @@
+import os
+
 import telebot
 
 from telebot.types import ReactionTypeEmoji
 
+from flask import Flask
+
+from threading import Thread
 
 
-# --- এখানে শুধু আপনার বোট টোকেনটি বসান ---
 
-BOT_TOKEN = '7952353352:AAHHhejlM14oQhA7EFdZjl5h14D35skTsW8'
+# --- বোট সেটআপ ---
 
-# ----------------------------------------
-
-
+BOT_TOKEN = '7952353352:AAHHhejlM14oQhA7EFdZjl5h14D35skTsW8'  # আপনার টোকেন দিন
 
 bot = telebot.TeleBot(BOT_TOKEN)
 
 
-
-print("বোটটি চালু হয়েছে... এখন যেকোনো চ্যানেলে এডমিন দিলেই ❤️ রিঅ্যাকশন দেবে।")
-
-
-
-# চ্যানেলে নতুন কোনো পোস্ট (Channel Post) আসলে এই ফাংশনটি চলবে
 
 @bot.channel_post_handler(func=lambda message: True)
 
 def auto_reaction(message):
 
     try:
-
-        # মেসেজে ❤️ রিঅ্যাকশন পাঠানো
 
         bot.set_message_reaction(
 
@@ -42,14 +36,50 @@ def auto_reaction(message):
 
         )
 
-        print(f"চ্যানেল {message.chat.title}-এর মেসেজে ❤️ রিঅ্যাকশন দেওয়া হয়েছে।")
-
     except Exception as e:
 
-        print(f"রিঅ্যাকশন দিতে সমস্যা হয়েছে: {e}")
+        print(f"Error: {e}")
 
 
 
-# বোটটি যাতে ২৪ ঘণ্টা চালু থাকে
+# --- Render-এর জন্য Flask ওয়েব সার্ভার (যাতে বোট বন্ধ না হয়) ---
 
-bot.infinity_polling()
+app = Flask('')
+
+
+
+@app.route('/')
+
+def home():
+
+    return "Bot is alive!"
+
+
+
+def run():
+
+    # Render-এর নিজস্ব পোর্ট ডিটেক্ট করবে, না পেলে ৮০০০ এ চলবে
+
+    port = int(os.environ.get("PORT", 8000))
+
+    app.run(host='0.0.0.0', port=port)
+
+
+
+# ব্যাকগ্রাউন্ডে Flask এবং বোট একসাথে চালানো
+
+def keep_alive():
+
+    t = Thread(target=run)
+
+    t.start()
+
+
+
+if __name__ == "__main__":
+
+    keep_alive()  # ওয়েব সার্ভার চালু করা
+
+    print("বোট লাইভ হচ্ছে...")
+
+    bot.infinity_polling()  # বোটের পোলিং চালু করা
